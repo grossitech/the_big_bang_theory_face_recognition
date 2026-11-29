@@ -10,9 +10,10 @@ Um sistema de Visão Computacional desenvolvido em Python para detectar e identi
 
 Este projeto utiliza técnicas de Deep Learning para construir um pipeline de reconhecimento facial. O sistema é capaz de processar uma imagem a partir de um URL, localizar todas as faces presentes e classificá-las, identificando qual dos 7 personagens (Sheldon, Leonard, Penny, Howard, Raj, Amy ou Bernadette) corresponde a cada face.
 
-A metodologia é dividida em duas etapas principais:
+A metodologia é dividida em três etapas principais:
 1.  **Detecção de Faces:** Um modelo DNN (Deep Neural Network) pré-treinado do OpenCV é utilizado para encontrar as coordenadas exatas de cada rosto na imagem.
-2.  **Classificação de Faces:** Uma Rede Neural Convolucional (CNN), baseada na arquitetura **MobileNetV2** com **Transfer Learning**, é treinada para classificar a face extraída como um dos sete personagens.
+2.  **Recorte do Dataset:** O mesmo detector é aplicado às imagens de treino, e apenas o rosto principal de cada uma é salvo. Assim o classificador é treinado com o mesmo tipo de entrada que recebe na inferência (um recorte de rosto), e não com cenas inteiras.
+3.  **Classificação de Faces:** Uma Rede Neural Convolucional (CNN), baseada na arquitetura **MobileNetV2** com **Transfer Learning**, é treinada para classificar a face extraída como um dos sete personagens. Faces com baixa confiança são marcadas como **"Desconhecido"**.
 
 ---
 
@@ -29,6 +30,19 @@ Atualmente, o dataset utilizado (vide pasta TBBT_Faces) para o treinamento cont�
 
 Para obter resultados robustos e consistentes, é **altamente recomendável aumentar o dataset** para, no mínimo, 150-200 imagens variadas por personagem.
 
+### Efeito do recorte de rostos
+
+A primeira versão do projeto treinava o classificador com as cenas completas (corpo, roupas, cenário), mas na inferência entregava a ele apenas o recorte do rosto. Corrigir esse descasamento foi a mudança de maior impacto. Comparação com a mesma divisão treino/validação (70 imagens de validação), média de 3 execuções, avaliando sempre em recortes de rosto, como acontece na inferência:
+
+| Abordagem | Acurácia em rostos |
+| --- | --- |
+| Treino com cenas inteiras (versão original) | 61% ± 2 |
+| Treino com rostos recortados (versão atual) | 74% ± 6 |
+
+Com tão poucas imagens de validação, cada erro vale ~1,4 ponto percentual, então trate esses números como uma estimativa.
+
+Na execução registrada no notebook (78% de acurácia), Amy foi reconhecida em 100% dos casos, enquanto **Sheldon** foi o personagem mais confundido (recall de 33%), seguido de Howard. Usar o limiar de "Desconhecido" em 0.6 aceita ~76% das faces com ~88% de acerto entre elas.
+
 ---
 
 ## 🛠️ Tecnologias Utilizadas
@@ -37,10 +51,11 @@ Para obter resultados robustos e consistentes, é **altamente recomendável aume
 * **Linguagem:** Python 3
 * **Bibliotecas Principais:**
     * TensorFlow / Keras
-    * OpenCV
+    * OpenCV **4.x** (o OpenCV 5 removeu o suporte aos modelos Caffe usados pelo detector de faces)
     * Numpy
     * Matplotlib
     * Pillow
+    * scikit-learn (matriz de confusão e relatório de classificação)
 
 ---
 
@@ -52,28 +67,31 @@ Para obter resultados robustos e consistentes, é **altamente recomendável aume
     * No Colab, vá em `Ambiente de execução` -> `Alterar o tipo de ambiente de execução` e selecione `GPU`.
 
 2.  **Estrutura de Pastas e Dados: 📁**
-    * Crie a estrutura de pastas seu Google Drive tipo (adapte o código no notebook do Colab à sua realidade):
+    * Crie a seguinte estrutura de pastas no seu Google Drive:
     ```
-    /TBBT_Recognition/
-    |-- TBBT_Faces/
+    /MyDrive/DEV/TBBT_Recognition/
+    |-- TBBT_Faces/            # copie a pasta deste repositório
     |   |-- sheldon/
-    |   |   |-- 001.jpg
+    |   |   |-- sheldon(1).jpeg
     |   |   |-- ...
     |   |-- penny/
     |   |-- leonard/
     |   |-- ... (outros 4 personagens)
     |
-    |-- models/ # pasta onde os modelos serão salvos
+    |-- TBBT_Faces_cropped/    # criada automaticamente pelo notebook (só os rostos)
+    |-- models/                # criada automaticamente (detector + classificador treinado)
     ```
+    * Se preferir outro local, altere **apenas** a variável `project_path` na célula de configuração do Passo 0 — todas as outras etapas usam esse caminho.
     * Monte seu Google Drive no Colab executando a célula de código correspondente.
-    * Popule a pasta `TBBT_Faces/` com as subpastas de cada personagem, contendo as respectivas imagens.
 
 3.  **Execução do Notebook:**
     * Execute as células do notebook `the_big_bang_theory_face_recognition.ipynb` em sequência.
-    * **Passo 1:** Fará o download dos modelos de detecção de face para a pasta `models/`.
-    * **Passo 2:** Preparará os dados e construirá o modelo de classificação.
-    * **Passo 3:** Treinará o classificador com os dados da pasta `TBBT_Faces/` e salvará o modelo treinado em `models/`.
-    * **Passo 4:** Carregará o modelo treinado e executará a função de reconhecimento em uma imagem de exemplo a partir de um URL.
+    * **Passo 0:** Monta o Drive e define os caminhos do projeto.
+    * **Passo 1:** Baixa (se necessário) e carrega o detector de faces, e define as funções de detecção e recorte.
+    * **Passo 2:** Recorta o rosto principal de cada imagem de `TBBT_Faces/` para `TBBT_Faces_cropped/` e mostra uma grade para revisão das imagens com mais de uma face. Se algum recorte estiver errado, apague o arquivo.
+    * **Passo 3:** Prepara os dados (augmentation só no treino) e constrói o modelo de classificação.
+    * **Passo 4:** Treina o classificador, mostra as curvas de aprendizado, a matriz de confusão e o efeito do limiar de confiança, e salva o modelo e a lista de classes em `models/`.
+    * **Passo 5:** Carrega o modelo treinado e executa a função de reconhecimento em uma imagem de exemplo a partir de um URL.
 
 ---
 
@@ -81,7 +99,6 @@ Para obter resultados robustos e consistentes, é **altamente recomendável aume
 
 * **Aumentar o Dataset:** A prioridade número um para melhorar a precisão.
 * **Aplicar Fine-Tuning:** Descongelar mais camadas da rede base (MobileNetV2) e continuar o treinamento com uma taxa de aprendizado baixa para especializar o modelo.
-* **Implementar um Limiar de Confiança:** Modificar a função final para rotular uma face como "Desconhecido" se a confiança da predição for abaixo de um certo limiar (ex: 75%).
 * **Testar Outras Arquiteturas:** Experimentar com modelos base mais robustos, como `ResNet50` ou `InceptionV3`, em conjunto com um dataset maior.
 
 ---
