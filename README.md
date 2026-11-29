@@ -41,6 +41,8 @@ A primeira versão do projeto treinava o classificador com as cenas completas (c
 
 Com tão poucas imagens de validação, cada erro vale ~1,4 ponto percentual, então trate esses números como uma estimativa.
 
+Na execução registrada no notebook (78% de acurácia), Amy foi reconhecida em 100% dos casos, enquanto **Sheldon** foi o personagem mais confundido (recall de 33%), seguido de Howard. Usar o limiar de "Desconhecido" em 0.6 aceita ~76% das faces com ~88% de acerto entre elas.
+
 ---
 
 ## 🛠️ Tecnologias Utilizadas
