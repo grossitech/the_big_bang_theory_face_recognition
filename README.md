@@ -30,6 +30,17 @@ Atualmente, o dataset utilizado (vide pasta TBBT_Faces) para o treinamento cont�
 
 Para obter resultados robustos e consistentes, é **altamente recomendável aumentar o dataset** para, no mínimo, 150-200 imagens variadas por personagem.
 
+### Efeito do recorte de rostos
+
+A primeira versão do projeto treinava o classificador com as cenas completas (corpo, roupas, cenário), mas na inferência entregava a ele apenas o recorte do rosto. Corrigir esse descasamento foi a mudança de maior impacto. Comparação com a mesma divisão treino/validação (70 imagens de validação), média de 3 execuções, avaliando sempre em recortes de rosto, como acontece na inferência:
+
+| Abordagem | Acurácia em rostos |
+| --- | --- |
+| Treino com cenas inteiras (versão original) | 61% ± 2 |
+| Treino com rostos recortados (versão atual) | 74% ± 6 |
+
+Com tão poucas imagens de validação, cada erro vale ~1,4 ponto percentual, então trate esses números como uma estimativa.
+
 ---
 
 ## 🛠️ Tecnologias Utilizadas
